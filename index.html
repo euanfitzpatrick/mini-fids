@@ -624,12 +624,12 @@ async function loadConfig() {
   // Browsers block fetch on file:// pages, so the built-in defaults apply there.
   if (location.protocol === "file:") return;
   try {
-    const response = await fetch("config.json", { cache: "no-store" });
+    const response = await fetch("board.json", { cache: "no-store" });
     if (response.status === 404) return;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     config = mergeConfig(await response.json());
   } catch (error) {
-    config = { ...DEFAULTS, error: `config.json ignored: ${error.message}` };
+    config = { ...DEFAULTS, error: `board.json ignored: ${error.message}` };
   }
 }
 

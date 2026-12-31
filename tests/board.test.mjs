@@ -18,7 +18,7 @@ async function withBoard({ config, routes = {}, hash = "", file = false, ...view
   const [server, base] = await listen(async (request, response) => {
     const path = request.url.split("?")[0];
     const reply = (code, body = "") => response.writeHead(code).end(body);
-    if (path === "/config.json" && config !== undefined) {
+    if (path === "/board.json" && config !== undefined) {
       return config === null ? reply(404) : reply(200, typeof config === "string" ? config : JSON.stringify(config));
     }
     if (routes[path]) return routes[path](reply);
@@ -177,7 +177,7 @@ describe("board", { concurrency: 6 }, () => {
     assert.deepEqual(statuses(state), ["UP"]);
   }));
 
-  it("uses defaults when config.json is missing", () => withBoard({ config: null }, (state) => {
+  it("uses defaults when board.json is missing", () => withBoard({ config: null }, (state) => {
     assert.equal(state.source, "DEMO");
     assert.equal(state.notice, "");
   }));
@@ -187,9 +187,9 @@ describe("board", { concurrency: 6 }, () => {
     ["an unknown time zone", { timezone: "Mars/Base" }],
     ["an endpoint without a URL", { services: { endpoints: [{}] } }],
   ]) {
-    it(`reports and ignores ${name} in config.json`, () => withBoard({ config }, (state) => {
+    it(`reports and ignores ${name} in board.json`, () => withBoard({ config }, (state) => {
       assert.equal(state.source, "DEMO");
-      assert.match(state.notice, /config\.json ignored/);
+      assert.match(state.notice, /board\.json ignored/);
     }));
   }
 });

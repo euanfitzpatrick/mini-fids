@@ -41,7 +41,7 @@ python -m http.server 8080
 
 Open <http://localhost:8080>. Any static file server works in place of Python.
 
-Opening `index.html` from disk also works, but only with demo data: browsers block `fetch` on `file://` pages, so `config.json` and feeds are not read.
+Opening `index.html` from disk also works, but only with demo data: browsers block `fetch` on `file://` pages, so `board.json` and feeds are not read.
 
 ## Modes
 
@@ -77,7 +77,7 @@ The tag at the top right shows the state of the data:
 
 ## Configuration
 
-Edit `config.json` and reload the page. All keys are optional. If the file is invalid, the board uses the defaults and shows the reason in the footer.
+Edit `board.json` and reload the page. All keys are optional. If the file is invalid, the board uses the defaults and shows the reason in the footer.
 
 ### General
 
@@ -179,7 +179,7 @@ Case is ignored. Any other value is shown as written, in upper case and without 
 
 ```mermaid
 flowchart LR
-    config[config.json] --> poll
+    config[board.json] --> poll
     demo[Built-in demo data] --> poll
     timetable[Timetable JSON] --> poll
     status[Status file] --> poll
@@ -230,7 +230,7 @@ Each mode keeps its own state, so switching back shows the previous rows while n
 
 ### Host with Nginx or Caddy
 
-Copy `index.html` and `config.json` to the web root. Do not serve a git checkout directly, as that exposes `.git`.
+Copy `index.html` and `board.json` to the web root. Do not serve a git checkout directly, as that exposes `.git`.
 
 ```nginx
 server {
@@ -279,7 +279,7 @@ handle /feeds/flights.json {
 
 ## Limitations and security
 
-- **Configuration is public.** Anyone who can open the board can read `config.json`, including internal host names. Keep API keys in the web server's proxy configuration.
+- **Configuration is public.** Anyone who can open the board can read `board.json`, including internal host names. Keep API keys in the web server's proxy configuration.
 - **CORS applies.** Feeds and endpoints on another origin must send CORS headers. Without them, a feed fails and an endpoint shows as `DOWN`.
 - **Opaque checks are weak.** With `opaque` set, the browser hides the status code, so an HTTP 500 still counts as `UP`.
 - **Mixed content is blocked.** A board served over HTTPS cannot generally read plain HTTP feeds or endpoints.
