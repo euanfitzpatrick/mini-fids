@@ -5,6 +5,7 @@
 A departures board for flight and rail timetables and homelab service checks, in one HTML file.
 
 [![CI](https://github.com/euanfitzpatrick/mini-fids/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/euanfitzpatrick/mini-fids/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live_demo-online-e3a32f)](https://mini-fids.euanfitzpatrick.com)
 [![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-e3a32f)](index.html)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-6fbf73)](index.html)
 [![Licence](https://img.shields.io/badge/licence-MIT-8d9095)](LICENSE)
@@ -13,6 +14,8 @@ A departures board for flight and rail timetables and homelab service checks, in
   <source media="(prefers-color-scheme: light)" srcset="docs/flights-light.png">
   <img src="docs/flights-dark.png" alt="Flights board showing times, destinations, gates and status pills" width="860">
 </picture>
+
+[Live demo](https://mini-fids.euanfitzpatrick.com), running on built-in sample data.
 
 </div>
 
