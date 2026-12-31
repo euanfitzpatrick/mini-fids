@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mini-fids</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0e0f10;
+  --panel: #151719;
+  --row: #1a1c1f;
+  --line: #2a2d31;
+  --text: #d9d6cc;
+  --muted: #8d9095;
+  --accent: #e3a32f;
+  --ok: #6fbf73;
+  --warn: #e3a32f;
+  --bad: #ef6a5e;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #dcdbd6;
+  --panel: #e9e8e3;
+  --row: #f2f1ed;
+  --line: #bdbcb6;
+  --text: #1c1d1f;
+  --muted: #595c60;
+  --accent: #7d4f00;
+  --ok: #1f6429;
+  --warn: #7d4f00;
+  --bad: #a3231a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.3 ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+header, nav, footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+h1 { margin: 0; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; }
+#location { color: var(--muted); text-transform: uppercase; }
+#clock { margin-left: auto; color: var(--accent); font-size: 22px; font-weight: 700; }
+button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+button:hover { color: var(--text); border-color: var(--muted); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+nav { gap: 6px; padding-block: 6px; }
+#source { margin-left: auto; font-size: 12px; color: var(--muted); }
+#source[data-tone="ok"] { color: var(--ok); }
+#source[data-tone="warn"] { color: var(--warn); }
+#source[data-tone="bad"] { color: var(--bad); }
+main { flex: 1; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th {
+  padding: 6px 8px;
+  overflow: hidden;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+/* Sized on the span because the th font sets the column widths in ch. */
+th span { font-size: 11px; letter-spacing: .08em; }
+td {
+  height: 34px;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid var(--bg);
+  background: var(--panel);
+}
+tbody tr:nth-child(odd) td { background: var(--row); }
+th:first-child, td:first-child { padding-left: 14px; }
+.time { width: 11ch; }
+.code { width: 13ch; }
+.wide { width: auto; }
+.status { width: 17ch; }
+td.lead { color: var(--accent); font-weight: 700; }
+td.dim { color: var(--muted); }
+.flip { display: inline-block; animation: flip 90ms linear infinite; }
+@keyframes flip {
+  from { transform: scaleY(.35); opacity: .6; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+.pill {
+  display: inline-block;
+  min-width: 11ch;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.pill[data-tone="ok"] { color: var(--ok); }
+.pill[data-tone="warn"] { color: var(--warn); }
+.pill[data-tone="bad"] { background: var(--bad); border-color: var(--bad); color: var(--bg); }
+.pill:empty { display: none; }
+#message { margin: 0; padding: 40px 14px; color: var(--muted); text-align: center; }
+footer { border-top: 1px solid var(--line); border-bottom: 0; color: var(--muted); font-size: 12px; }
+#notice { color: var(--bad); }
+#updated { margin-left: auto; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  body { font-size: 13px; }
+  header { flex-wrap: wrap; gap: 6px 12px; }
+  #location, .low { display: none; }
+  th, td { padding-inline: 4px; }
+  th span { font-size: 10px; letter-spacing: 0; }
+  .status { width: 14ch; }
+  .time { width: 8.5ch; }
+  nav button { padding-inline: 7px; }
+}
+@media (min-width: 1700px) {
+  body { font-size: 21px; }
+  td { height: 48px; }
+  th span, .pill, button, footer, #source { font-size: 16px; }
+  h1 { font-size: 26px; }
+  #clock { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .flip { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Departures</h1>
+  <span id="location"></span>
+  <time id="clock"></time>
+  <button id="theme" type="button"></button>
+</header>
+<nav aria-label="Board mode">
+  <button type="button" data-mode="flights">FLIGHTS</button>
+  <button type="button" data-mode="rail">RAIL</button>
+  <button type="button" data-mode="services">SERVICES</button>
+  <span id="source" role="status"></span>
+</nav>
+<main>
+  <table id="board">
+    <thead><tr id="head"></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="message" hidden></p>
+</main>
+<footer>
+  <span id="summary"></span>
+  <span id="notice" role="alert"></span>
+  <span id="updated"></span>
+</footer>
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const DEFAULTS = {
+  title: "Departures",
+  location: "Demo Terminal",
+  timezone: undefined,
+  defaultMode: "flights",
+  maxRows: 16,
+  flights: { url: null, refreshSeconds: 60 },
+  rail: { url: null, refreshSeconds: 30 },
+  services: {
+    refreshSeconds: 30, timeoutMs: 5000, degradedMs: 800,
+    statusFile: null, maxAgeSeconds: 300, endpoints: [],
+  },
+};
+const TRANSPORT_COLUMNS = (stand) => [
+  { key: "time", label: "TIME", cls: "time lead" },
+  { key: "expected", label: "EXPECTED", cls: "time" },
+  { key: "destination", label: "DESTINATION", cls: "wide" },
+  { key: "service", label: "SERVICE", cls: "code low" },
+  { key: "operator", label: "OPERATOR", cls: "wide dim low" },
+  { key: "stand", label: stand, cls: "time" },
+  { key: "status", label: "STATUS", cls: "status" },
+];
+const COLUMNS = {
+  flights: TRANSPORT_COLUMNS("GATE"),
+  rail: TRANSPORT_COLUMNS("PLATFORM"),
+  services: [
+    { key: "name", label: "SERVICE", cls: "wide lead" },
+    { key: "group", label: "GROUP", cls: "code dim low" },
+    { key: "latency", label: "LATENCY", cls: "time" },
+    { key: "checked", label: "CHECKED", cls: "time low" },
+    { key: "detail", label: "DETAIL", cls: "wide dim" },
+    { key: "status", label: "STATUS", cls: "status" },
+  ],
+};
+const STATUS = {
+  "ON TIME": "ok", "UP": "ok", "BOARDING": "ok",
+  "DELAYED": "warn", "DEGRADED": "warn", "FINAL CALL": "warn",
+  "DOWN": "bad", "CANCELLED": "bad",
+};
+const STATUS_ALIASES = {
+  "ONTIME": "ON TIME", "SCHEDULED": "ON TIME", "LATE": "DELAYED", "CANCELED": "CANCELLED",
+  "OK": "UP", "HEALTHY": "UP", "OPERATIONAL": "UP", "WARN": "DEGRADED", "WARNING": "DEGRADED",
+  "OFFLINE": "DOWN", "UNHEALTHY": "DOWN", "CRITICAL": "DOWN", "ERROR": "DOWN",
+};
+
+let config = DEFAULTS;
+let active = "flights";
+let generation = 0;
+let timer;
+const boards = {
+  flights: { rows: [], source: "LOADING" },
+  rail: { rows: [], source: "LOADING" },
+  services: { rows: [], source: "LOADING" },
+};
+
+/* Formatting and validation */
+
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const text = (v) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
+const pick = (obj, path) => String(path).split(".").reduce((o, k) => o?.[k], obj);
+const positive = (v, fallback) => (Number.isFinite(v) && v > 0 ? v : fallback);
+
+function formatTime(value, seconds = false) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("en-GB", {
+    hour: "2-digit", minute: "2-digit", second: seconds ? "2-digit" : undefined,
+    timeZone: config.timezone,
+  });
+}
+
+function boardTime(value) {
+  const raw = text(value);
+  return /^\d{4}-\d\d-\d\dT/.test(raw) ? formatTime(raw) : raw;
+}
+
+function normaliseStatus(value) {
+  const status = text(value).toUpperCase().replace(/[_-]+/g, " ");
+  return STATUS_ALIASES[status] ?? status;
+}
+
+function httpUrl(value) {
+  const url = new URL(value, location.href);
+  if (!/^https?:$/.test(url.protocol)) throw new Error("URL must use HTTP or HTTPS");
+  return url.href;
+}
+
+async function getJson(url, timeoutMs = 10000) {
+  const response = await fetch(httpUrl(url), { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+/* Demo data */
+
+function hash(n) {
+  n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d);
+  n = Math.imul(n ^ (n >>> 12), 0x297a2d39);
+  return (n ^ (n >>> 15)) >>> 0;
+}
+
+const DEMO = {
+  flights: {
+    destinations: ["Amsterdam", "Barcelona", "Berlin", "Copenhagen", "Dublin", "Edinburgh", "Geneva", "Lisbon", "Madrid", "New York JFK", "Oslo", "Reykjavik", "Singapore", "Tokyo Haneda", "Zurich"],
+    operators: [["Northway", "NW"], ["Aero Meridian", "AM"], ["Skerry Air", "SY"], ["Continental Link", "CL"]],
+    stand: (h) => "ABC"[h % 3] + (1 + (h >>> 3) % 28),
+    interval: 6,
+  },
+  rail: {
+    destinations: ["Birmingham New Street", "Brighton", "Bristol Temple Meads", "Cambridge", "Cardiff Central", "Edinburgh", "Glasgow Central", "Leeds", "Liverpool Lime Street", "Manchester Piccadilly", "Norwich", "Oxford", "Sheffield", "York"],
+    operators: [["Intercity North", "1N"], ["Coastway", "2C"], ["Western Line", "1W"], ["Crosslink", "2X"]],
+    stand: (h) => String(1 + (h >>> 3) % 14),
+    interval: 4,
+  },
+};
+
+function demoTimetable(mode) {
+  const { destinations, operators, stand, interval } = DEMO[mode];
+  const step = interval * 60000;
+  const first = Math.ceil(Date.now() / step);
+  // Seeding from the time slot keeps each departure stable as it moves up the board.
+  return Array.from({ length: config.maxRows }, (_, i) => {
+    const slot = first + i;
+    const h = hash(slot);
+    const due = slot * step;
+    const [operator, prefix] = operators[(h >>> 8) % operators.length];
+    const roll = h % 100;
+    const delayed = roll < 18;
+    const cancelled = roll >= 94;
+    const boarding = mode === "flights" && i < 3 && !delayed && !cancelled;
+    return {
+      time: formatTime(due),
+      expected: cancelled ? "" : formatTime(due + (delayed ? (5 + (h >>> 5) % 40) * 60000 : 0)),
+      destination: destinations[slot % destinations.length],
+      service: prefix + String(10 + (h >>> 12) % (mode === "rail" ? 90 : 900)),
+      operator,
+      stand: cancelled || (mode === "flights" && i > 9) ? "" : stand(h >>> 4),
+      status: cancelled ? "CANCELLED" : delayed ? "DELAYED" : boarding ? "BOARDING" : "ON TIME",
+    };
+  });
+}
+
+function demoServices() {
+  const services = [
+    ["Edge router", "Network", 2], ["DNS resolver", "Network", 4], ["Reverse proxy", "Network", 9],
+    ["NAS", "Storage", 14], ["Backup target", "Storage", 38], ["Hypervisor 01", "Compute", 11],
+    ["Hypervisor 02", "Compute", 12], ["Home Assistant", "Automation", 46], ["MQTT broker", "Automation", 5],
+    ["Media server", "Apps", 72], ["Photo library", "Apps", 910], ["Git server", "Apps", 31],
+    ["Metrics", "Monitoring", 27], ["Print server", "Apps", null],
+  ];
+  return services.map(([name, group, base]) => {
+    const latency = base === null ? null : Math.round(base * (0.8 + Math.random() * 0.5));
+    const status = latency === null ? "DOWN" : latency > 700 ? "DEGRADED" : "UP";
+    const detail = { DOWN: "Connection refused", DEGRADED: "Slow response", UP: "HTTP 200" }[status];
+    return serviceRow({ name, group, latencyMs: latency, status, detail, checkedAt: Date.now() });
+  });
+}
+
+/* Live data */
+
+function parseTimetable(data, feed) {
+  const list = feed.root ? pick(data, feed.root) : Array.isArray(data) ? data : data?.departures;
+  if (!Array.isArray(list)) throw new Error("No departures array in feed");
+  const fields = isObject(feed.fields) ? feed.fields : {};
+  return list.filter(isObject).map((item) => {
+    const read = (key) => pick(item, fields[key] ?? key);
+    const row = {
+      time: boardTime(read("time")),
+      destination: text(read("destination")),
+      service: text(read("service")),
+      operator: text(read("operator")),
+      stand: text(read("stand")),
+      status: normaliseStatus(read("status")),
+    };
+    const cancelled = row.status === "CANCELLED";
+    row.expected = boardTime(read("expected")) || (cancelled ? "" : row.time);
+    // Feeds such as Darwin put text ("On time", "Delayed") in the expected-time field.
+    const expectedText = /\d/.test(row.expected) ? "" : normaliseStatus(row.expected);
+    row.status ||= expectedText || (row.expected === row.time ? "ON TIME" : "DELAYED");
+    return row;
+  });
+}
+
+function serviceRow(item) {
+  const latency = Number.isFinite(item.latencyMs) ? `${Math.round(item.latencyMs)} MS` : "";
+  return {
+    name: text(item.name) || "UNNAMED",
+    group: text(item.group),
+    latency,
+    checked: item.checkedAt ? formatTime(item.checkedAt, true) : "",
+    detail: text(item.detail),
+    status: normaliseStatus(item.status) || "UNKNOWN",
+  };
+}
+
+async function checkEndpoint(endpoint, settings) {
+  const result = { name: endpoint.name || endpoint.url, group: endpoint.group };
+  const timeoutMs = positive(endpoint.timeoutMs, settings.timeoutMs);
+  const started = performance.now();
+  try {
+    const response = await fetch(httpUrl(endpoint.url), {
+      cache: "no-store",
+      credentials: "omit",
+      mode: endpoint.opaque ? "no-cors" : "cors",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    result.latencyMs = performance.now() - started;
+    const slow = result.latencyMs > positive(endpoint.degradedMs, settings.degradedMs);
+    // A no-cors response hides its status code, so it only proves reachability.
+    const passed = response.type === "opaque" || response.ok;
+    result.status = !passed ? "DOWN" : slow ? "DEGRADED" : "UP";
+    result.detail = response.type === "opaque" ? "Reachable" : `HTTP ${response.status}`;
+  } catch (error) {
+    result.status = "DOWN";
+    result.detail = error.name === "TimeoutError" ? "Timed out"
+      : error instanceof TypeError ? "Unreachable or blocked by CORS" : error.message;
+  }
+  result.checkedAt = Date.now();
+  return serviceRow(result);
+}
+
+async function loadServices() {
+  const settings = config.services;
+  if (settings.statusFile) {
+    const data = await getJson(settings.statusFile, settings.timeoutMs);
+    const list = Array.isArray(data) ? data : data?.services;
+    if (!Array.isArray(list)) throw new Error("No services array in status file");
+    const updatedAt = data.updatedAt ? new Date(data.updatedAt).getTime() : null;
+    if (Number.isNaN(updatedAt)) throw new Error("Invalid updatedAt in status file");
+    const stale = updatedAt !== null && Date.now() - updatedAt > settings.maxAgeSeconds * 1000;
+    return {
+      rows: list.filter(isObject).map((item) => serviceRow({ checkedAt: updatedAt, ...item })),
+      source: stale ? "STALE" : "LIVE",
+      error: stale ? "Status file is out of date" : "",
+    };
+  }
+  if (settings.endpoints.length) {
+    const rows = await Promise.all(settings.endpoints.map((e) => checkEndpoint(e, settings)));
+    return { rows, source: "LIVE" };
+  }
+  return { rows: demoServices(), source: "DEMO" };
+}
+
+async function loadTimetable(mode) {
+  const feed = config[mode];
+  if (!feed.url) return { rows: demoTimetable(mode), source: "DEMO" };
+  return { rows: parseTimetable(await getJson(feed.url), feed), source: "LIVE" };
+}
+
+async function load(mode) {
+  try {
+    const result = mode === "services" ? await loadServices() : await loadTimetable(mode);
+    boards[mode] = { error: "", updated: Date.now(), ...result };
+  } catch (error) {
+    // Keep the last good rows on screen, marked as stale.
+    const previous = boards[mode];
+    const reason = error.name === "TimeoutError" ? "Timed out" : error.message;
+    boards[mode] = {
+      ...previous,
+      source: previous.updated ? "STALE" : "OFFLINE",
+      error: `Feed error: ${reason}`,
+    };
+  }
+}
+
+/* Rendering */
+
+const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const flaps = new WeakMap();
+
+function flap(cell, value) {
+  const current = flaps.get(cell) ?? { value: "" };
+  if (current.value === value) return;
+  clearInterval(current.interval);
+  const state = { value };
+  flaps.set(cell, state);
+  cell.title = value;
+  if (reducedMotion.matches || document.hidden) {
+    cell.textContent = value;
+    return;
+  }
+
+  const length = Math.max(value.length, current.value.length);
+  const from = current.value.padEnd(length);
+  const to = value.padEnd(length);
+  const spans = Array.from(to, (char, i) => {
+    const span = document.createElement("span");
+    span.textContent = from[i];
+    if (from[i] !== char) span.className = "flip";
+    return span;
+  });
+  cell.replaceChildren(...spans);
+
+  let step = 0;
+  state.interval = setInterval(() => {
+    step += 1;
+    let pending = false;
+    spans.forEach((span, i) => {
+      if (span.className !== "flip") return;
+      if (step >= 3 + Math.min(i, 20) / 2) {
+        span.className = "";
+        span.textContent = to[i];
+      } else {
+        span.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        pending = true;
+      }
+    });
+    if (!pending) {
+      clearInterval(state.interval);
+      cell.textContent = value;
+    }
+  }, 45);
+}
+
+function buildRow(columns) {
+  const row = document.createElement("tr");
+  for (const column of columns) {
+    const cell = row.insertCell();
+    cell.className = column.cls;
+    if (column.key === "status") {
+      cell.append(Object.assign(document.createElement("span"), { className: "pill" }));
+    }
+  }
+  return row;
+}
+
+function buildHead(columns) {
+  $("head").replaceChildren(...columns.map((column) => {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.className = column.cls;
+    th.append(Object.assign(document.createElement("span"), { textContent: column.label }));
+    return th;
+  }));
+  $("rows").replaceChildren();
+}
+
+function render() {
+  const { rows, source, error, updated } = boards[active];
+  const columns = COLUMNS[active];
+  const visible = active === "services" ? rows : rows.slice(0, config.maxRows);
+  const body = $("rows");
+
+  while (body.rows.length > visible.length) body.lastElementChild.remove();
+  while (body.rows.length < visible.length) body.append(buildRow(columns));
+  visible.forEach((item, r) => {
+    columns.forEach((column, c) => {
+      const cell = body.rows[r].cells[c];
+      if (column.key === "status") {
+        cell.firstElementChild.textContent = item.status;
+        cell.firstElementChild.dataset.tone = STATUS[item.status] ?? "";
+      } else {
+        flap(cell, item[column.key].toUpperCase());
+      }
+    });
+  });
+
+  $("board").hidden = !visible.length;
+  $("message").hidden = visible.length > 0;
+  $("message").textContent = source === "LOADING" ? "LOADING"
+    : source === "OFFLINE" ? "FEED UNAVAILABLE"
+    : active === "services" ? "NO SERVICES LISTED" : "NO DEPARTURES LISTED";
+
+  if ($("source").textContent !== source) $("source").textContent = source;
+  $("source").dataset.tone = { LIVE: "ok", DEMO: "warn", STALE: "bad", OFFLINE: "bad" }[source] ?? "";
+
+  const counts = new Map();
+  for (const { status } of visible) counts.set(status, (counts.get(status) ?? 0) + 1);
+  $("summary").textContent = [...counts].map(([status, n]) => `${status} ${n}`).join(" / ");
+  const notice = [config.error, error].filter(Boolean).join(" / ");
+  if ($("notice").textContent !== notice) $("notice").textContent = notice;
+  $("updated").textContent = updated ? `UPDATED ${formatTime(updated, true)}` : "";
+}
+
+/* Control */
+
+async function poll() {
+  clearTimeout(timer);
+  const run = ++generation;
+  const mode = active;
+  await load(mode);
+  // A newer poll or a mode change owns the display and the timer.
+  if (run !== generation) return;
+  render();
+  if (!document.hidden) timer = setTimeout(poll, config[mode].refreshSeconds * 1000);
+}
+
+function setMode(mode) {
+  active = mode;
+  document.querySelectorAll("[data-mode]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+  });
+  buildHead(COLUMNS[mode]);
+  render();
+  poll();
+}
+
+const modeFromHash = () => {
+  const mode = location.hash.slice(1);
+  return Object.hasOwn(COLUMNS, mode) ? mode : null;
+};
+
+function setupTheme() {
+  const themes = ["auto", "light", "dark"];
+  const light = matchMedia("(prefers-color-scheme: light)");
+  let theme = "auto";
+  // Storage access throws when the browser blocks site data; the toggle still works for the session.
+  try {
+    const saved = localStorage.getItem("mini-fids-theme");
+    if (themes.includes(saved)) theme = saved;
+  } catch {}
+  const apply = () => {
+    document.documentElement.dataset.theme = theme === "auto" ? (light.matches ? "light" : "dark") : theme;
+    $("theme").textContent = `THEME: ${theme.toUpperCase()}`;
+  };
+  light.addEventListener("change", apply);
+  $("theme").addEventListener("click", () => {
+    theme = themes[(themes.indexOf(theme) + 1) % themes.length];
+    try { localStorage.setItem("mini-fids-theme", theme); } catch {}
+    apply();
+  });
+  apply();
+}
+
+function mergeConfig(user) {
+  if (!isObject(user)) throw new Error("expected a JSON object");
+  const merged = { ...DEFAULTS, ...user };
+  for (const mode of Object.keys(COLUMNS)) {
+    merged[mode] = { ...DEFAULTS[mode], ...(isObject(user[mode]) ? user[mode] : {}) };
+    merged[mode].refreshSeconds = Math.max(5, positive(merged[mode].refreshSeconds, DEFAULTS[mode].refreshSeconds));
+  }
+  const services = merged.services;
+  for (const key of ["timeoutMs", "degradedMs", "maxAgeSeconds"]) {
+    services[key] = positive(services[key], DEFAULTS.services[key]);
+  }
+  if (!Array.isArray(services.endpoints) || !services.endpoints.every((e) => isObject(e) && text(e.url))) {
+    throw new Error("services.endpoints must be a list of objects with a url");
+  }
+  merged.maxRows = Math.min(100, Math.ceil(positive(merged.maxRows, DEFAULTS.maxRows)));
+  merged.timezone = merged.timezone || undefined;
+  new Intl.DateTimeFormat("en-GB", { timeZone: merged.timezone });
+  return merged;
+}
+
+async function loadConfig() {
+  // Browsers block fetch on file:// pages, so the built-in defaults apply there.
+  if (location.protocol === "file:") return;
+  try {
+    const response = await fetch("config.json", { cache: "no-store" });
+    if (response.status === 404) return;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    config = mergeConfig(await response.json());
+  } catch (error) {
+    config = { ...DEFAULTS, error: `config.json ignored: ${error.message}` };
+  }
+}
+
+function tick() {
+  $("clock").textContent = formatTime(Date.now(), true);
+}
+
+async function start() {
+  setupTheme();
+  await loadConfig();
+  $("title").textContent = document.title = text(config.title) || DEFAULTS.title;
+  $("location").textContent = text(config.location);
+  tick();
+  setInterval(tick, 1000);
+
+  document.querySelectorAll("[data-mode]").forEach((button) => {
+    button.addEventListener("click", () => { location.hash = button.dataset.mode; });
+  });
+  addEventListener("hashchange", () => {
+    const mode = modeFromHash();
+    if (mode && mode !== active) setMode(mode);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearTimeout(timer);
+    else poll();
+  });
+  setMode(modeFromHash() ?? (Object.hasOwn(COLUMNS, config.defaultMode) ? config.defaultMode : "flights"));
+}
+
+start();
+</script>
+</body>
+</html>

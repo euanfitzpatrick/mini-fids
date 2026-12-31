@@ -1,0 +1,17 @@
+{
+  "title": "Departures",
+  "location": "Demo Terminal",
+  "timezone": "Europe/London",
+  "defaultMode": "flights",
+  "maxRows": 16,
+  "flights": { "url": null, "refreshSeconds": 60 },
+  "rail": { "url": null, "refreshSeconds": 30 },
+  "services": {
+    "refreshSeconds": 30,
+    "timeoutMs": 5000,
+    "degradedMs": 800,
+    "statusFile": null,
+    "maxAgeSeconds": 300,
+    "endpoints": []
+  }
+}

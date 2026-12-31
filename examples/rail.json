@@ -1,0 +1,7 @@
+{
+  "departures": [
+    { "time": "14:02", "expected": "14:02", "destination": "York", "service": "1N18", "operator": "LNER", "stand": "4" },
+    { "time": "14:09", "expected": "14:16", "destination": "Cambridge", "service": "1T31", "operator": "Great Northern", "stand": "9" },
+    { "time": "14:15", "destination": "Leeds", "service": "1D14", "operator": "LNER", "status": "Cancelled" }
+  ]
+}

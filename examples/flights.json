@@ -1,0 +1,7 @@
+{
+  "departures": [
+    { "time": "14:05", "expected": "14:05", "destination": "Amsterdam", "service": "KL1008", "operator": "KLM", "stand": "B12", "status": "Boarding" },
+    { "time": "14:20", "expected": "15:10", "destination": "Dublin", "service": "EI155", "operator": "Aer Lingus", "stand": "A4", "status": "Delayed" },
+    { "time": "14:35", "destination": "Oslo", "service": "SK802", "operator": "SAS", "status": "On time" }
+  ]
+}
