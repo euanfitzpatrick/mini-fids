@@ -1,6 +1,6 @@
 <div align="center">
 
-# mini-fids
+# Mini FIDS
 
 A departures board for flight and rail timetables and homelab service checks, in one HTML file.
 
